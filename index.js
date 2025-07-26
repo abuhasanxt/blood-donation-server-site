@@ -90,6 +90,13 @@ async function run() {
     });
 
     //
+app.get('/get-donor-role',verifyFirebaseToken,async (req,res)=>{
+console.log(req.firebaseUser);
+const donor= await donorCollection.findOne({email: req.firebaseUser.email})
+res.send({msg:"ok", role: donor.role})
+})
+
+    // 
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
