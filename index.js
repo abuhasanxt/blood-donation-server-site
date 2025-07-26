@@ -53,6 +53,21 @@ const verifyFirebaseToken = async (req, res, next) => {
   }
 };
 
+//
+const verifyAdmin = async (req, res, next) => {
+  const donor = await donorCollection.findOne({
+    email: req.firebaseUser.email,
+  });
+
+  if (donor.role === "admin") {
+    next();
+  } else {
+    res.status(403).send({ msg: "unauthorized" });
+  }
+};
+
+//
+
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
@@ -90,13 +105,25 @@ async function run() {
     });
 
     //
-app.get('/get-donor-role',verifyFirebaseToken,async (req,res)=>{
-console.log(req.firebaseUser);
-const donor= await donorCollection.findOne({email: req.firebaseUser.email})
-res.send({msg:"ok", role: donor.role})
-})
+    app.get("/get-donor-role", verifyFirebaseToken, async (req, res) => {
+      console.log(req.firebaseUser);
+      const donor = await donorCollection.findOne({
+        email: req.firebaseUser.email,
+      });
+      res.send({ msg: "ok", role: donor.role });
+    });
 
-    // 
+    //
+    app.get(
+      "/get-donors",
+      verifyFirebaseToken,
+      verifyAdmin,
+      async (req, res) => {
+        const donors = await donorCollection.find({}).toArray();
+        res.send(donors);
+      }
+    );
+    //
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
