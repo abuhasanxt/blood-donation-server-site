@@ -53,21 +53,6 @@ const verifyFirebaseToken = async (req, res, next) => {
   }
 };
 
-//
-const verifyAdmin = async (req, res, next) => {
-  const donor = await donorCollection.findOne({
-    email: req.firebaseUser.email,
-  });
-
-  if (donor.role === "admin") {
-    next();
-  } else {
-    res.status(403).send({ msg: "unauthorized" });
-  }
-};
-
-//
-
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
@@ -77,7 +62,19 @@ async function run() {
     const foodsCollection = db.collection("collection");
 
     const donorCollection = db.collection("donors");
+    //
+    const verifyAdmin = async (req, res, next) => {
+      const donor = await donorCollection.findOne({
+        email: req.firebaseUser.email,
+      });
 
+      if (donor.role === "admin") {
+        next();
+      } else {
+        res.status(403).send({ msg: "unauthorized" });
+      }
+    };
+    //
     app.post("/add-food", async (req, res) => {
       const data = req.body;
       const result = await foodsCollection.insertOne(data);
@@ -119,11 +116,31 @@ async function run() {
       verifyFirebaseToken,
       verifyAdmin,
       async (req, res) => {
-        const donors = await donorCollection.find({}).toArray();
+        const donors = await donorCollection
+          .find({ email: { $ne: req.firebaseUser.email } })
+          .toArray();
         res.send(donors);
       }
     );
     //
+
+    app.patch(
+      "/update-role",
+      verifyFirebaseToken,
+      verifyAdmin,
+      async (req, res) => {
+        const { email, role } = req.body;
+        const result = await donorCollection.updateOne(
+          { email: email },
+          {
+            $set: { role },
+          }
+        );
+        res.send(result);
+      }
+    );
+    //
+
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
