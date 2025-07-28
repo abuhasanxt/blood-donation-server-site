@@ -140,7 +140,19 @@ async function run() {
       }
     );
     //
-
+    app.get("/admin-dashboard-stats", async (req, res) => {
+      const userCount = await donorCollection.countDocuments();
+      const requestCount = await foodsCollection.countDocuments({
+        status: "request",
+      });
+      const fundingCount = await donorCollection.countDocuments();
+      res.send({
+        totalUsers: userCount,
+        totalFunding: fundingCount,
+        totalRequests: requestCount,
+      });
+    });
+    //
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
