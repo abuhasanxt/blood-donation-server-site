@@ -59,7 +59,7 @@ async function run() {
     // await client.connect();
 
     const db = client.db("db_name");
-    const foodsCollection = db.collection("collection");
+    const bloodCollection = db.collection("blood");
 
     const donorCollection = db.collection("donors");
     //
@@ -77,7 +77,7 @@ async function run() {
     //
     app.post("/add-food", async (req, res) => {
       const data = req.body;
-      const result = await foodsCollection.insertOne(data);
+      const result = await bloodCollection.insertOne(data);
       res.send(result);
     });
 
@@ -139,10 +139,36 @@ async function run() {
         res.send(result);
       }
     );
+
+   app.patch("/update-profile", async (req, res) => {
+  try {
+    const { email, photoUrl, name } = req.body;
+
+    if (!email) {
+      return res.status(400).send({ message: "Email is required" });
+    }
+
+    const result = await donorCollection.updateOne(
+      { email: email }, // filter by email
+      {
+        $set: {
+          photoURL: photoUrl, // Ensure your MongoDB has this field as photoURL
+          displayName: name,  // Or use name if that's what your schema has
+        },
+      }
+    );
+
+    res.send(result);
+  } catch (error) {
+    console.error("Profile update failed:", error);
+    res.status(500).send({ message: "Internal server error" });
+  }
+});
+
     //
     app.get("/admin-dashboard-stats", async (req, res) => {
       const userCount = await donorCollection.countDocuments();
-      const requestCount = await foodsCollection.countDocuments({
+      const requestCount = await bloodCollection.countDocuments({
         status: "request",
       });
       const fundingCount = await donorCollection.countDocuments();
@@ -156,19 +182,19 @@ async function run() {
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
-      const result = await foodsCollection.findOne(query);
+      const result = await bloodCollection.findOne(query);
       res.send(result);
     });
 
     app.get("/available-food", async (req, res) => {
-      const data = await foodsCollection
+      const data = await bloodCollection
         .find({ status: "available" })
         .toArray();
       res.send(data);
     });
 
     app.get("/feature-food", async (req, res) => {
-      const data = await foodsCollection
+      const data = await bloodCollection
         .find({ status: "available" })
         .sort({ date: 1 })
         .limit(6)
@@ -178,20 +204,20 @@ async function run() {
 
     app.get("/my-food", verifyFirebaseToken, async (req, res) => {
       const query = { ownerEmail: req.firebaseUser.email };
-      const data = await foodsCollection.find(query).toArray();
+      const data = await bloodCollection.find(query).toArray();
       res.send(data);
     });
 
     app.get("/details/:id", async (req, res) => {
       const query = { _id: new ObjectId(req.params.id) };
-      const data = await foodsCollection.findOne(query);
+      const data = await bloodCollection.findOne(query);
       res.send(data);
     });
 
     app.get("/request", verifyFirebaseToken, async (req, res) => {
       const email = req.firebaseUser.email;
       const query = { status: "requested", requestedBy: email };
-      const requestedFoods = await foodsCollection.find(query).toArray();
+      const requestedFoods = await bloodCollection.find(query).toArray();
       res.send(requestedFoods);
     });
 
@@ -204,7 +230,7 @@ async function run() {
         $set: updatedFood,
       };
 
-      const result = await foodsCollection.updateOne(
+      const result = await bloodCollection.updateOne(
         filter,
         updatedDoc,
         options
@@ -214,7 +240,7 @@ async function run() {
 
     app.patch("/request/:id", verifyFirebaseToken, async (req, res) => {
       const query = { _id: new ObjectId(req.params.id) };
-      const data = await foodsCollection.updateOne(query, {
+      const data = await bloodCollection.updateOne(query, {
         $set: {
           status: "requested",
           requestedBy: req.firebaseUser.email,
@@ -226,7 +252,7 @@ async function run() {
     app.delete("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
-      const result = await foodsCollection.deleteOne(query);
+      const result = await bloodCollection.deleteOne(query);
       res.send(result);
     });
 
