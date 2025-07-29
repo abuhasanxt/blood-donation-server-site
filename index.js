@@ -12,7 +12,7 @@ const {
 } = require("mongodb");
 
 var admin = require("firebase-admin");
-
+//  decode token
 var serviceAccount = require("./assignment-12.json");
 
 admin.initializeApp({
