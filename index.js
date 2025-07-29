@@ -82,7 +82,7 @@ async function run() {
       res.send(result);
     });
 
-    // blood
+    // //blood 
     app.post("/add-donor", async (req, res) => {
       const donorData = req.body;
       const find_result = await donorCollection.findOne({
