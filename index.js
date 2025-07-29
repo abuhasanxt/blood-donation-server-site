@@ -1,5 +1,8 @@
+const dotenv = require("dotenv");
+dotenv.config();
 const express = require("express");
 const cors = require("cors");
+const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
 const {
   MongoClient,
@@ -7,8 +10,6 @@ const {
   ObjectId,
   ChangeStream,
 } = require("mongodb");
-const dotenv = require("dotenv");
-dotenv.config();
 
 var admin = require("firebase-admin");
 
@@ -179,6 +180,24 @@ async function run() {
       });
     });
     //
+app.post("/create-payment-intent", async (req, res) => {
+  const { amount } = req.body; // amount in cents (e.g., 1000 = $10)
+
+  try {
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: amount*100,
+      currency: "usd",
+      payment_method_types: ["card"],
+    });
+
+    res.send({
+      clientSecret: paymentIntent.client_secret,
+    });
+  } catch (error) {
+    res.status(500).send({ error: error.message });
+  }
+});
+    // 
     app.get("/add-food/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
@@ -240,10 +259,11 @@ async function run() {
 
     app.patch("/request/:id", verifyFirebaseToken, async (req, res) => {
       const query = { _id: new ObjectId(req.params.id) };
+      const {donationAmount}=req.body
       const data = await bloodCollection.updateOne(query, {
         $set: {
           status: "requested",
-          requestedBy: req.firebaseUser.email,
+          requestedBy: req.firebaseUser.email,donationAmount
         },
       });
       res.send(data);
