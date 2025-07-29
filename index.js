@@ -13,7 +13,7 @@ const {
 
 var admin = require("firebase-admin");
 
-var serviceAccount = require("./assignment-11.json");
+var serviceAccount = require("./assignment-12.json");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
